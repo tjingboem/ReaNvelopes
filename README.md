@@ -10,4 +10,4 @@ Two generators: **RAND** (random shapes) and **OSC** (a polygon LFO). Everything
 
 Needs ReaImGui, the SWS extension and js_ReaScriptAPI (all via ReaPack). Load `ReaNvelopes.lua` into the Actions list.
 
-Parts of the code are derived from sailok's ReaCurve, used with his permission.
+Parts of the code are derived from sailok's ReaCurve (https://github.com/sailok-audio/ReaCurve, MIT licence: see LICENSE_ReaCurve.txt), used with his permission. The DRAW panel is his.

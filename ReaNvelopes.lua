@@ -34,6 +34,7 @@ package.path =
     _script_path .. "lib/OSC/?.lua;" ..
     _script_path .. "lib/RAND/?.lua;" ..
     _script_path .. "lib/DRAW/?.lua;" ..
+    _script_path .. "lib/DRAW/ReaCurve/?.lua;" ..      -- sailok's modules for the DRAW panel, named RC_*
     _script_path .. "lib/CommonFunction/?.lua;" ..
     _script_path .. "lib/CommonFunction/UI/?.lua;" ..
     package.path

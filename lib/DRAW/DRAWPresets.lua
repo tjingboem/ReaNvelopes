@@ -1,10 +1,12 @@
 -- ============================================================
---   DRAWPresets.lua  — file-based presets in DRAWPresets/
---   One .lua file per preset, stored in a "DRAWPresets/" folder
---   located next to this script file.
+--   DRAWPresets.lua  — file-based presets in DRAWPresets/, for the DRAW panel of sailok's ReaCurve (lib/DRAW/DRAWPanel.lua)
+--   One .lua file per preset, stored in a "DRAWPresets/" folder next to the script that was started (ReaNvelopes.lua).
+--   What a preset holds: the drawn curve (points with their jumps, the shape and tension of every segment) and the tool settings
+--   (snap, grid, cycles). Older presets (the first DRAW of ReaNvelopes: { shape_mode, points }) are read too and turned into the new model.
 -- ============================================================
 local M = {}
-local S = require("DRAWState")
+local S      = require("DRAWState")
+local Engine = require("DRAWEngine")
 
 local _preset_dir = nil
 
@@ -39,30 +41,76 @@ local function sanitizeName(name)
     return table.concat(parts, "/")
 end
 
+local function num(x) return string.format("%.6f", x) end
+
+-- The text of a preset (also what the unsaved-changes check compares, and what ReaSnap carries).
 local function serialize()
-    local t = {
-        "return {",
-        ("  shape_mode='%s',"):format(S.shape_mode or "linear"),
-        "  points={",
-    }
-    for _, p in ipairs(S.points or {}) do
-        t[#t+1] = ("    { tn=%.6f, v=%.6f },"):format(p.tn, p.v)
+    local t = { "return {", "  v=2," }
+    t[#t+1] = "  pts={"
+    for _, p in ipairs(S.pts) do
+        if p.v_in then t[#t+1] = ("    { tn=%s, v=%s, v_in=%s },"):format(num(p.tn), num(p.v), num(p.v_in))
+        else           t[#t+1] = ("    { tn=%s, v=%s },"):format(num(p.tn), num(p.v)) end
     end
     t[#t+1] = "  },"
+    t[#t+1] = "  segs={"
+    for _, g in ipairs(S.segs) do
+        t[#t+1] = ("    { shape=%d, tension=%s },"):format(g.shape or 0, num(g.tension or 0))
+    end
+    t[#t+1] = "  },"
+    t[#t+1] = ("  snap=%s, grid_x=%d, grid_y=%d, cycles=%d, cycle_mode=%q,"):format(
+        tostring(S.snap and true or false), S.grid_x or 8, S.grid_y or 4, S.cycles or 1, S.cycle_mode or "fixed")
     t[#t+1] = "}"
     return table.concat(t, "\n")
 end
 
+-- A preset of the first DRAW of ReaNvelopes: points {tn, v} and one shape_mode for the whole curve (linear, step, smooth).
+local function fromLegacy(d)
+    local mode = d.shape_mode or "linear"
+    local shape = (mode == "step") and 1 or (mode == "smooth") and 2 or 0
+    local pts, segs = {}, {}
+    for _, p in ipairs(d.points) do pts[#pts+1] = { tn = p.tn or 0, v = p.v or 0.5 } end
+    table.sort(pts, function(a, b) return a.tn < b.tn end)
+    for i = 1, #pts - 1 do segs[i] = { shape = shape, tension = 0.0 } end
+    return pts, segs
+end
+
+local function copyList(list, fields)
+    local out = {}
+    for i, e in ipairs(list) do
+        local c = {}
+        for _, f in ipairs(fields) do c[f] = e[f] end
+        out[i] = c
+    end
+    return out
+end
+
 local function applyData(d)
     if type(d) ~= "table" then return false end
-    S.shape_mode = d.shape_mode or "linear"
-    if type(d.points) == "table" and #d.points >= 2 then
-        S.points = {}
-        for _, p in ipairs(d.points) do
-            S.points[#S.points+1] = { tn=p.tn or 0, v=p.v or 0.5 }
+    local pts, segs
+    if type(d.pts) == "table" and #d.pts >= 2 then
+        pts  = copyList(d.pts, { "tn", "v", "v_in" })
+        segs = copyList(type(d.segs) == "table" and d.segs or {}, { "shape", "tension" })
+        for i = 1, #pts - 1 do
+            segs[i] = Engine.copySeg(segs[i])          -- a missing segment is a straight line
         end
+        for i = #segs, #pts, -1 do segs[i] = nil end    -- #segs == #pts - 1
+    elseif type(d.points) == "table" and #d.points >= 2 then
+        pts, segs = fromLegacy(d)
+    else
+        return false
     end
-    S.dirty = true
+    for _, p in ipairs(pts) do
+        p.tn = math.max(0, math.min(1, tonumber(p.tn) or 0))
+        p.v  = math.max(0, math.min(1, tonumber(p.v) or 0.5))
+        if p.v_in then p.v_in = math.max(0, math.min(1, tonumber(p.v_in) or p.v)) end
+    end
+    S.pushUndo()                                        -- loading a preset can be undone
+    S.applyPts(pts, segs)
+    if d.snap ~= nil then S.snap = d.snap and true or false end
+    if tonumber(d.grid_x) then S.grid_x = math.max(1, math.floor(d.grid_x)) end
+    if tonumber(d.grid_y) then S.grid_y = math.max(1, math.floor(d.grid_y)) end
+    if tonumber(d.cycles) then S.cycles = math.max(1, math.floor(d.cycles)) end
+    if d.cycle_mode == "fixed" or d.cycle_mode == "grid" then S.cycle_mode = d.cycle_mode end
     return true
 end
 
@@ -72,6 +120,14 @@ function M.getData()
     return fn and fn() or {}
 end
 M.applyData = applyData
+
+-- What the unsaved-changes check compares: the curve and its segments (not the tool settings).
+function M.fingerprint()
+    local parts = {}
+    for _, p in ipairs(S.pts) do parts[#parts+1] = string.format("%.3f:%.3f:%s", p.tn, p.v, p.v_in and string.format("%.3f", p.v_in) or "-") end
+    for _, g in ipairs(S.segs) do parts[#parts+1] = string.format("s%d:%.2f", g.shape or 0, g.tension or 0) end
+    return table.concat(parts, "|")
+end
 
 function M.exists(name)
     if not _preset_dir or name == "" then return false end
@@ -149,7 +205,7 @@ function M.list()
 end
 
 function M.initDefaults()
-    S.reset()
+    S.clear()                        -- the flat default curve; undoable
 end
 
 return M
