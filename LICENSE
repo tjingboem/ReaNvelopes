@@ -1,25 +1,34 @@
-Copyright (C) 2026 tjingboem Productions. All rights reserved.
+MIT License
 
-No license to use, copy, modify, or distribute this software has been
-granted yet. This placeholder exists only to establish the copyright
-holder; it is not a final choice of license and should be replaced once
-a license is decided on.
+Copyright (c) 2026 tjingboem productions
 
-ReaComposeM requires the following separate REAPER extensions to be
-installed (each via ReaPack) -- the script checks for all three at
-startup and refuses to run with an error message if any is missing.
-Each is under its own license; none of them is bundled with or
-distributed alongside this script, so no license text is included
-here, but their use should be mentioned wherever ReaComposeM's own
-requirements are documented:
-  - ReaImGui (MIT License, Christian Fillion) -- required
-  - js_ReaScriptAPI (Julian Sader) -- required
-  - SWS/S&M extension (Tim Payne, Jeffos, and contributors) -- required;
-    used for reading REAPER's own envelope-range preferences
-    (volume/pitch/tempo) in lib/CommonFunction/ScaleConverter.lua
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-The two files under scales/ (48TET.scl, just_major.scl) contain only
-plain interval ratios/cents values for standard, well-known tuning
-systems (48 equal divisions of the octave; the classic 5-limit just
-intonation major scale) -- mathematical facts, not creative expression,
-and not covered by any third-party copyright.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+
+Parts of ReaNvelopes come from ReaCurve by sailok (https://github.com/sailok-audio/ReaCurve),
+which is under the MIT licence too: Copyright (c) 2026 sailok-audio. His licence text is in the
+file LICENSE_ReaCurve.txt; it must stay with those parts. The DRAW panel (lib/DRAW) and the
+modules it needs (lib/DRAW/ReaCurve) are his; RAND and OSC derive from his envelope tools.
+
+ReaNvelopes needs the following separate REAPER extensions, installed by the user (each via
+ReaPack). Each is under its own licence; none of them is part of ReaNvelopes:
+  - ReaImGui (MIT License, Christian Fillion)
+  - js_ReaScriptAPI (Julian Sader)
+  - SWS/S&M extension (Tim Payne, Jeffos, and contributors)

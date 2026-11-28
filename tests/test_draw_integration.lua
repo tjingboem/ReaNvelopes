@@ -93,6 +93,34 @@ do
   check("state from the decoded text gives the same curve", ok2 and P.applyData(back.gen) and P.fingerprint() == want)
 end
 
+-- Flip X / Flip Y (ReaNvelopes' own: reverse in time, turn upside down)
+do
+  local F = require("DRAWFlip")
+  local pts = { { tn = 0, v = 0.2 }, { tn = 0.3, v = 0.9 }, { tn = 0.55, v = 0.4, v_in = 0.7 }, { tn = 1, v = 0.6 } }
+  for _, c in ipairs({ { 0, 0 }, { 2, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0.6 }, { 5, -0.5 } }) do
+    local segs = { { shape = 0, tension = 0 }, { shape = c[1], tension = c[2] }, { shape = 0, tension = 0 } }
+    local fxp, fxs = F.flipX(pts, segs)
+    local fyp, fys = F.flipY(pts, segs)
+    local ex, ey = 0, 0
+    for k = 0, 200 do
+      local t = k / 200 + 0.0003
+      ex = math.max(ex, math.abs(E.evalAt(pts, segs, t) - E.evalAt(fxp, fxs, 1 - t)))
+      ey = math.max(ey, math.abs((1 - E.evalAt(pts, segs, t)) - E.evalAt(fyp, fys, t)))
+    end
+    check("flip X reverses the curve in time (segment shape " .. c[1] .. ", tension " .. c[2] .. ")", ex < 1e-6, ex)
+    check("flip Y turns the curve upside down (segment shape " .. c[1] .. ", tension " .. c[2] .. ")", ey < 1e-6, ey)
+  end
+  local a, b = F.flipX(pts, { { shape = 0, tension = 0 }, { shape = 3, tension = 0 }, { shape = 0, tension = 0 } })
+  check("flip X: fast start becomes fast end", b[2].shape == 4)
+  S.applyPts({ { tn = 0, v = 0.1 }, { tn = 1, v = 0.8 } }, { { shape = 0, tension = 0 } })
+  local before = P.fingerprint()
+  F.apply(S, "x") F.apply(S, "x")
+  check("flip X twice gives the curve back", P.fingerprint() == before)
+  F.apply(S, "y") F.apply(S, "y")
+  check("flip Y twice gives the curve back", P.fingerprint() == before)
+  check("a flip is one undo step", #S.undo_stack >= 4)
+end
+
 os.execute("rm -rf '" .. dir .. "'")
 print(string.format("\n%d checks, %d failed", total, fails))
 os.exit(fails == 0 and 0 or 1)

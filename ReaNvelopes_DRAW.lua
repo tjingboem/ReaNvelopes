@@ -33,6 +33,7 @@ local function getModules()
         DRAWPanel   = package.loaded["DRAWPanel"]   or require("DRAWPanel"),
         DRAWPresets = package.loaded["DRAWPresets"] or require("DRAWPresets"),
         PresetBar   = package.loaded["DRAWPresetBar"] or require("DRAWPresetBar"),
+        DRAWFlip    = package.loaded["DRAWFlip"]    or require("DRAWFlip"),
         Widgets     = package.loaded["Widgets"]     or require("Widgets"),
         OutputPanel = package.loaded["OutputPanel"] or require("OutputPanel"),
     }
@@ -114,6 +115,17 @@ function DRAW_Tool.drawUI(ctx)
     -- ── Presets ───────────────────────────────────────────────
     W.drawSectionSep(ctx, dl, "PRESETS")
     mods.PresetBar.draw(ctx)
+
+    -- ── Flip X / Flip Y (ReaNvelopes' own: the panel of sailok has none): one-shot, they turn the drawn curve (clicking twice undoes it) ──
+    W.drawSectionSep(ctx, dl, "FLIP")
+    do
+        local avw = select(1, reaper.ImGui_GetContentRegionAvail(ctx))
+        local fx, fy = W.drawFlipPair(ctx, avw, nil, nil,
+            "Flip X: reverse the curve in time \n(retrograde, heights kept)",
+            "Flip Y: turn the curve upside down \n(inversion, times kept)")
+        if fx then mods.DRAWFlip.apply(S, "x") end
+        if fy then mods.DRAWFlip.apply(S, "y") end
+    end
 
     -- ── The panel ─────────────────────────────────────────────
     W.drawSectionSep(ctx, dl, "DRAW")
