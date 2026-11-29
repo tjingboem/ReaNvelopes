@@ -717,15 +717,26 @@ function M.useAdd(rec)
 end
 
 -- hash -> how many places use it, in this project (what the red borders and `used:` need)
+-- A place of the kind "file" is a file in the project's folder (a WAV that ReaIR made from the curve); guid = its NAME, so the project can be moved.
+-- Unlike the other kinds it counts only while the file exists: delete the WAV and the red border of the curve goes.
+local function projectFileExists(name)
+  local dir = (reaper.GetProjectPath and reaper.GetProjectPath("")) or ""
+  if type(dir) ~= "string" or dir == "" or not name or name == "" then return false end
+  local f = io.open((dir:gsub("[/\\]+$", "")) .. "/" .. name, "rb")
+  if f then f:close() return true end
+  return false
+end
+local function counts(r) return r.what ~= "file" or projectFileExists(r.guid) end
+
 function M.usedHashes()
   local set = {}
-  for _, r in ipairs(M.usage()) do set[r.hash] = (set[r.hash] or 0) + 1 end
+  for _, r in ipairs(M.usage()) do if counts(r) then set[r.hash] = (set[r.hash] or 0) + 1 end end
   return set
 end
 
 function M.usedBy(hash)
   local out = {}
-  for _, r in ipairs(M.usage()) do if r.hash == hash then out[#out + 1] = r end end
+  for _, r in ipairs(M.usage()) do if r.hash == hash and counts(r) then out[#out + 1] = r end end
   return out
 end
 
@@ -780,6 +791,7 @@ end
 function M.placeExists(rec)
   if rec.what == "item" then return M.findItem(rec.guid) ~= nil end
   if rec.what == "ai" then return findAI(rec.guid) ~= nil end
+  if rec.what == "file" then return projectFileExists(rec.guid) end
   return true
 end
 
