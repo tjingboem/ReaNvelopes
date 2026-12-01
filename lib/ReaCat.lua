@@ -718,12 +718,17 @@ end
 
 -- hash -> how many places use it, in this project (what the red borders and `used:` need)
 -- A place of the kind "file" is a file in the project's folder (a WAV that ReaIR made from the curve); guid = its NAME, so the project can be moved.
+-- ReaIR writes into the subfolder "Impulses" of the project's folder (since 1 Dec 2026); WAVs made before that sit in the project's folder itself,
+-- so both places are looked at.
 -- Unlike the other kinds it counts only while the file exists: delete the WAV and the red border of the curve goes.
 local function projectFileExists(name)
   local dir = (reaper.GetProjectPath and reaper.GetProjectPath("")) or ""
   if type(dir) ~= "string" or dir == "" or not name or name == "" then return false end
-  local f = io.open((dir:gsub("[/\\]+$", "")) .. "/" .. name, "rb")
-  if f then f:close() return true end
+  dir = dir:gsub("[/\\]+$", "")
+  for _, p in ipairs({ dir .. "/Impulses/" .. name, dir .. "/" .. name }) do
+    local f = io.open(p, "rb")
+    if f then f:close() return true end
+  end
   return false
 end
 local function counts(r) return r.what ~= "file" or projectFileExists(r.guid) end
